@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Niko | ToS & Trello Manager</title>
 <link id="fav" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%2338bdf8'/%3E%3C/svg%3E">
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/icons.css">
 <style>
 :root{--a:#38bdf8;--ar:56,189,248;--s:#818cf8}
 body{background:#06090e;color:#cbd5e1;font-family:'Plus Jakarta Sans',sans-serif;overflow-x:hidden}
@@ -38,10 +37,11 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
 .mt.run{animation:mv linear infinite}@keyframes mv{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
+<link rel="stylesheet" href="corrections.css">
 </head>
 <body class="min-h-screen flex flex-col">
 <div id="start" role="button" tabindex="0"><span>click to enter...</span></div>
-<video id="bgv" autoplay loop muted playsinline><source src="./assets/niko-bg1.mp4" type="video/mp4"></video>
+<video id="bgv" autoplay muted playsinline><source src="./assets/niko-bg1.webm" type="video/webm"></video>
 <div id="shade"></div>
 
 <header class="sticky top-0 z-50 px-4 py-3 glass border-b border-slate-800/80">
@@ -52,15 +52,9 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
    <p class="text-xs text-slate-400">Moderator, ToS Team, Trello & Event Host</p></div>
   </a>
   <nav id="nav" class="flex items-center gap-1 overflow-x-auto ns text-xs font-semibold uppercase tracking-wider bg-slate-900/40 px-2 py-1.5 rounded-xl border border-slate-800/60 order-3 lg:order-none w-full lg:w-auto"></nav>
-  <div class="flex items-center gap-2.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 relative shrink-0">
-  <div class="flex flex-col pl-1 pr-1 w-28"><span id="trk" class="text-[10px] acc font-mono font-medium truncate">Peak Song Right?</span></div>
-   <div class="relative flex items-center pl-1 border-l border-slate-700/80">
-    <button id="vbtn" aria-label="Volume" title="Volume" class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-slate-800 flex items-center justify-center transition"><i class="fas fa-volume-up text-xs"></i></button>
-    <div id="vpop" class="absolute right-0 top-10 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 p-2.5 rounded-xl shadow-xl z-50 flex items-center gap-2 opacity-0 scale-95 pointer-events-none transition-all duration-300 origin-top-right">
-     <i class="fas fa-volume-down text-[10px] text-slate-400"></i><input type="range" id="vol" aria-label="Volume" min="0" max="1" step="0.05" value="0.3" class="w-20 h-1 accent-sky-400"><i class="fas fa-volume-up text-[10px] text-slate-400"></i>
-    </div>
-   </div>
-  </div>
+  <button id="theme" class="flex items-center gap-2.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 relative shrink-0" title="Switch background theme" aria-label="Switch background theme">
+   <span id="trk" class="acc font-mono font-medium w-28"></span><span class="w-7 h-7 border-l border-slate-700/80 flex items-center justify-center"><i class="fas fa-chevron-right text-xs"></i></span>
+  </button>
  </div>
 </header>
 
@@ -139,12 +133,12 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
 
 <footer class="border-t border-slate-800/80 glass py-6 px-4 mt-12 text-xs text-slate-500">
  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-  <div><span class="font-bold text-slate-300">Snowy</span>ToS & Trello Manager</div>
+  <div><span class="font-bold text-slate-300">Snowy</span> ToS & Trello Manager</div>
   <a href="https://discord.com/users/813355382960553994" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white">Made by <span class="acc font-bold">Nene</span></a>
  </div>
 </footer>
 
-<audio id="aud" preload="auto"><source id="aud-src" src="./assets/niko-theme1.mp3" type="audio/mpeg"></audio>
+
 
 <script>
 const FRIEND='997694757314772993', NENE='813355382960553994';
@@ -218,29 +212,27 @@ async function loadNene(){try{const d=await lanyard(NENE),u=d.discord_user;$('c-
 const refresh=()=>{if(!document.hidden){loadFriend();loadNene()}};refresh();setInterval(refresh,30000);
 
 const THEMES=[
- ['./assets/niko-bg1.mp4','./assets/niko-theme1.mp3','Theme 1',{a:'#f9a8d4',ar:'249,168,212',s:'#f0abfc'}],
- ['./assets/niko-bg2.mp4','./assets/niko-theme2.mp3','Theme 2',{a:'#fde047',ar:'253,224,71',s:'#fdba74'}]
+ ['./assets/niko-bg1.webm','./assets/niko-bg1.jpg','Pink theme',{a:'#f9a8d4',ar:'249,168,212',s:'#f0abfc'}],
+ ['./assets/niko-bg2.webm','./assets/niko-bg2.jpg','Gold theme',{a:'#fde047',ar:'253,224,71',s:'#fdba74'}]
 ];
 let tIdx=0;
 function loadTheme(i,autoplay){tIdx=i;const t=THEMES[i],c=t[3];
- bgv.querySelector('source').src=t[0];bgv.load();
- aud.querySelector('source').src=t[1];aud.load();
- $('trk').textContent='Peak Song Right?';
+ document.documentElement.dataset.theme=i?'gold':'pink';
+ bgv.poster=t[1];bgv.style.background="center / cover no-repeat url("+t[1]+")";bgv.querySelector('source').src=t[0];bgv.load();
+ $('trk').textContent=t[2];
  const r=document.documentElement.style;r.setProperty('--a',c.a);r.setProperty('--ar',c.ar);r.setProperty('--s',c.s);
- if(autoplay){bgv.play().catch(()=>{});aud.play().catch(e=>console.log('Audio play prevented by browser policy',e))}}
+ if(autoplay){bgv.play().catch(()=>{})}}
 function nextTheme(){loadTheme((tIdx+1)%THEMES.length,true)}
 
-const aud=$('aud'),bgv=$('bgv'),vp=$('vpop');let volOpen=false;aud.volume=$('vol').value;
+const bgv=$('bgv');
 loadTheme(Math.random()<0.5?0:1,false);
-aud.addEventListener('ended',nextTheme);
-$('vol').oninput=e=>aud.volume=e.target.value;
-function vpop(o){volOpen=o;vp.classList.toggle('opacity-0',!o);vp.classList.toggle('scale-95',!o);vp.classList.toggle('pointer-events-none',!o);vp.classList.toggle('opacity-100',o);vp.classList.toggle('scale-100',o)}
-$('vbtn').onclick=e=>{e.stopPropagation();vpop(!volOpen)};
-addEventListener('click',e=>{if(volOpen&&!vp.contains(e.target))vpop(false)});
+bgv.addEventListener('ended',nextTheme);
+$('theme').onclick=nextTheme;
 
-const start=()=>{$('start').classList.add('gone');setTimeout(()=>$('start').style.display='none',650);document.body.classList.add('in');bgv.play().catch(()=>{});aud.play().catch(e=>console.log('Audio play prevented by browser policy',e))};
+const start=()=>{$('start').classList.add('gone');setTimeout(()=>$('start').style.display='none',650);document.body.classList.add('in');bgv.play().catch(()=>{})};
 $('start').addEventListener('click',start,{once:true});
 $('start').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')start()},{once:true});
 </script>
 </body>
 </html>
+
