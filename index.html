@@ -38,10 +38,22 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <link rel="stylesheet" href="corrections.css">
+<style>
+#player{display:flex;align-items:center;position:relative;flex-shrink:0;gap:5px}
+#player #theme{gap:4px}
+#player #trk{width:85px}
+#player .control{width:34px;height:38px;border-radius:9px;color:var(--a);background:rgba(15,23,42,.9);border:1px solid #263146}
+#player .control:hover,#player [aria-expanded=true]{border-color:var(--a)}
+#vpop{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:185px;background:#101727;border:1px solid #38415a;border-radius:12px;padding:11px;box-shadow:0 6px 24px #0006}
+#vpop label{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+#vol{accent-color:var(--a);display:block;width:100%;height:25px;cursor:pointer}
+#player .control:disabled{color:#cbd5e1}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 <div id="start" role="button" tabindex="0"><span>click to enter...</span></div>
 <video id="bgv" autoplay muted playsinline><source src="./assets/niko-bg1.webm" type="video/webm"></video>
+<audio id="aud" preload="none"></audio>
 <div id="shade"></div>
 
 <header class="sticky top-0 z-50 px-4 py-3 glass border-b border-slate-800/80">
@@ -52,9 +64,17 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
    <p class="text-xs text-slate-400">Moderator, ToS Team, Trello & Event Host</p></div>
   </a>
   <nav id="nav" class="flex items-center gap-1 overflow-x-auto ns text-xs font-semibold uppercase tracking-wider bg-slate-900/40 px-2 py-1.5 rounded-xl border border-slate-800/60 order-3 lg:order-none w-full lg:w-auto"></nav>
-  <button id="theme" class="flex items-center gap-2.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 relative shrink-0" title="Switch background theme" aria-label="Switch background theme">
+  <div id="player">
+  <button id="theme" class="flex items-center gap-2.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 relative shrink-0" title="Switch theme and track" aria-label="Switch theme and track">
    <span id="trk" class="acc font-mono font-medium w-28"></span><span class="w-7 h-7 border-l border-slate-700/80 flex items-center justify-center"><i class="fas fa-chevron-right text-xs"></i></span>
   </button>
+  <button class="control" id="toggleAudio" aria-label="Play music" title="Play music"><i class="fas fa-play" aria-hidden="true"></i></button>
+  <button class="control" id="vbtn" aria-label="Volume" title="Volume" aria-controls="vpop" aria-expanded="false"><i class="fas fa-volume-up" aria-hidden="true"></i></button>
+  <div id="vpop" hidden>
+   <label for="vol">Volume <output id="level" for="vol">30%</output></label>
+   <input type="range" id="vol" min="0" max="100" value="30" step="1">
+  </div>
+  </div>
  </div>
 </header>
 
@@ -211,6 +231,48 @@ async function loadFriend(){try{const d=await lanyard(FRIEND),u=d.discord_user,a
 async function loadNene(){try{const d=await lanyard(NENE),u=d.discord_user;$('c-av').src=av(u);$('c-name').textContent=u.global_name||u.username;$('c-dot').style.background=(ST[d.discord_status]||ST.offline)[1]}catch(e){}}
 const refresh=()=>{if(!document.hidden){loadFriend();loadNene()}};refresh();setInterval(refresh,30000);
 
+const tracks=['./assets/niko-theme1.mp3','./assets/niko-theme2.mp3'];
+const aud=$('aud'), bgv=$('bgv'), toggle=$('toggleAudio'), volume=$('vol'), volumeBtn=$('vbtn'), pop=$('vpop');
+let entered=false, musicOn=true, unavailable=false;
+function updatePlayer(){
+ const active=!aud.paused && !aud.ended;
+ const label=unavailable?'Retry music':active?'Pause music':'Play music';
+ toggle.title=label;
+ toggle.setAttribute('aria-label',label);
+ toggle.firstElementChild.className=active?'fas fa-pause':'fas fa-play';
+ bgv.loop=active;
+}
+function playMusic(){
+ if(!entered || !musicOn)return;
+ if(aud.error)aud.load();
+ unavailable=false;
+ aud.play().catch(error=>{
+  if(error.name!=='AbortError'){unavailable=true;updatePlayer()}
+ });
+}
+function setVolume(){
+ aud.volume=Number(volume.value)/100;
+ aud.muted=volume.value==='0';
+ $('level').textContent=volume.value+'%';
+ volumeBtn.firstElementChild.className=aud.muted?'fas fa-volume-mute':aud.volume<.5?'fas fa-volume-down':'fas fa-volume-up';
+}
+function showVolume(open){
+ pop.hidden=!open;
+ volumeBtn.setAttribute('aria-expanded',String(open));
+ if(open)volume.focus();
+}
+setVolume();
+volume.oninput=setVolume;
+volumeBtn.onclick=()=>showVolume(pop.hidden);
+document.addEventListener('click',e=>{if(!pop.contains(e.target)&&!volumeBtn.contains(e.target))showVolume(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){showVolume(false);volumeBtn.focus()}});
+toggle.onclick=()=>{
+ if(!aud.paused){musicOn=false;aud.pause()}
+ else{musicOn=true;playMusic()}
+};
+aud.addEventListener('playing',updatePlayer);
+aud.addEventListener('pause',updatePlayer);
+aud.addEventListener('error',()=>{unavailable=true;updatePlayer()});
 const THEMES=[
  ['./assets/niko-bg1.webm','./assets/niko-bg1.jpg','Pink theme',{a:'#f9a8d4',ar:'249,168,212',s:'#f0abfc'}],
  ['./assets/niko-bg2.webm','./assets/niko-bg2.jpg','Gold theme',{a:'#fde047',ar:'253,224,71',s:'#fdba74'}]
@@ -220,18 +282,22 @@ function loadTheme(i,autoplay){tIdx=i;const t=THEMES[i],c=t[3];
  document.documentElement.dataset.theme=i?'gold':'pink';
  bgv.poster=t[1];bgv.style.background="center / cover no-repeat url("+t[1]+")";bgv.querySelector('source').src=t[0];bgv.load();
  $('trk').textContent=t[2];
+ aud.src=tracks[i];
+ unavailable=false;
+ updatePlayer();
  const r=document.documentElement.style;r.setProperty('--a',c.a);r.setProperty('--ar',c.ar);r.setProperty('--s',c.s);
- if(autoplay){bgv.play().catch(()=>{})}}
+ if(autoplay){bgv.play().catch(()=>{});playMusic()}}
 function nextTheme(){loadTheme((tIdx+1)%THEMES.length,true)}
 
-const bgv=$('bgv');
+
 loadTheme(Math.random()<0.5?0:1,false);
-bgv.addEventListener('ended',nextTheme);
+aud.addEventListener('ended',()=>{if(entered&&musicOn)nextTheme()});
+bgv.addEventListener('ended',()=>{if(entered&&aud.paused&&!aud.ended)nextTheme()});
 $('theme').onclick=nextTheme;
 
-const start=()=>{$('start').classList.add('gone');setTimeout(()=>$('start').style.display='none',650);document.body.classList.add('in');bgv.play().catch(()=>{})};
+const start=()=>{if(entered)return;entered=true;playMusic();$('start').classList.add('gone');setTimeout(()=>$('start').style.display='none',650);document.body.classList.add('in');bgv.play().catch(()=>{})};
 $('start').addEventListener('click',start,{once:true});
-$('start').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')start()},{once:true});
+$('start').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}});
 </script>
 </body>
 </html>
