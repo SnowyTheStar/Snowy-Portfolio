@@ -42,6 +42,7 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
 <body class="min-h-screen flex flex-col">
 <div id="start" role="button" tabindex="0"><span>click to enter...</span></div>
 <video id="bgv" autoplay muted playsinline><source src="./assets/niko-bg1.webm" type="video/webm"></video>
+<audio id="music" loop preload="none"></audio>
 <div id="shade"></div>
 
 <header class="sticky top-0 z-50 px-4 py-3 glass border-b border-slate-800/80">
@@ -54,6 +55,9 @@ body.in header,body.in main,body.in footer{opacity:1;transform:none}
   <nav id="nav" class="flex items-center gap-1 overflow-x-auto ns text-xs font-semibold uppercase tracking-wider bg-slate-900/40 px-2 py-1.5 rounded-xl border border-slate-800/60 order-3 lg:order-none w-full lg:w-auto"></nav>
   <button id="theme" class="flex items-center gap-2.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 relative shrink-0" title="Switch background theme" aria-label="Switch background theme">
    <span id="trk" class="acc font-mono font-medium w-28"></span><span class="w-7 h-7 border-l border-slate-700/80 flex items-center justify-center"><i class="fas fa-chevron-right text-xs"></i></span>
+  </button>
+  <button id="music-toggle" class="flex items-center justify-center bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 relative shrink-0 w-10 h-10" title="Play background music" aria-label="Play background music" aria-pressed="false">
+   <i id="music-icon" class="fas fa-volume-xmark text-xs" aria-hidden="true"></i>
   </button>
  </div>
 </header>
@@ -212,13 +216,32 @@ async function loadNene(){try{const d=await lanyard(NENE),u=d.discord_user;$('c-
 const refresh=()=>{if(!document.hidden){loadFriend();loadNene()}};refresh();setInterval(refresh,30000);
 
 const THEMES=[
- ['./assets/niko-bg1.webm','./assets/niko-bg1.jpg','Pink theme',{a:'#f9a8d4',ar:'249,168,212',s:'#f0abfc'}],
- ['./assets/niko-bg2.webm','./assets/niko-bg2.jpg','Gold theme',{a:'#fde047',ar:'253,224,71',s:'#fdba74'}]
+ ['./assets/niko-bg1.webm','./assets/niko-bg1.jpg','Pink theme',{a:'#f9a8d4',ar:'249,168,212',s:'#f0abfc'},'./assets/niko-theme1.mp3'],
+ ['./assets/niko-bg2.webm','./assets/niko-bg2.jpg','Gold theme',{a:'#fde047',ar:'253,224,71',s:'#fdba74'},'./assets/niko-theme2.mp3']
 ];
 let tIdx=0;
+const music=$('music');
+music.volume=.5;
+function updateMusicButton(){
+ const playing=!music.paused,button=$('music-toggle');
+ button.setAttribute('aria-label',playing?'Pause background music':'Play background music');
+ button.setAttribute('aria-pressed',String(playing));
+ button.title=playing?'Pause background music':'Play background music';
+ $('music-icon').className=`fas ${playing?'fa-volume-high':'fa-volume-xmark'} text-xs`;
+}
+function playMusic(){
+ music.play().then(updateMusicButton).catch(error=>{
+  updateMusicButton();
+  $('music-toggle').title='Music could not be played. Click to retry.';
+  console.error('Background music playback failed:',error);
+ });
+}
+music.addEventListener('play',updateMusicButton);
+music.addEventListener('pause',updateMusicButton);
 function loadTheme(i,autoplay){tIdx=i;const t=THEMES[i],c=t[3];
  document.documentElement.dataset.theme=i?'gold':'pink';
  bgv.poster=t[1];bgv.style.background="center / cover no-repeat url("+t[1]+")";bgv.querySelector('source').src=t[0];bgv.load();
+ const wasPlaying=!music.paused;music.src=t[4];music.load();if(wasPlaying)playMusic();
  $('trk').textContent=t[2];
  const r=document.documentElement.style;r.setProperty('--a',c.a);r.setProperty('--ar',c.ar);r.setProperty('--s',c.s);
  if(autoplay){bgv.play().catch(()=>{})}}
@@ -228,8 +251,9 @@ const bgv=$('bgv');
 loadTheme(Math.random()<0.5?0:1,false);
 bgv.addEventListener('ended',nextTheme);
 $('theme').onclick=nextTheme;
+$('music-toggle').addEventListener('click',()=>music.paused?playMusic():music.pause());
 
-const start=()=>{$('start').classList.add('gone');setTimeout(()=>$('start').style.display='none',650);document.body.classList.add('in');bgv.play().catch(()=>{})};
+const start=()=>{$('start').classList.add('gone');setTimeout(()=>$('start').style.display='none',650);document.body.classList.add('in');bgv.play().catch(()=>{});playMusic()};
 $('start').addEventListener('click',start,{once:true});
 $('start').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')start()},{once:true});
 </script>
